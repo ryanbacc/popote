@@ -172,6 +172,20 @@ body{background:var(--bg)}
 .phc a{color:inherit}
 .myp{font-size:13px;font-weight:600;color:var(--redt);cursor:pointer;min-height:32px;display:inline-flex;align-items:center}
 .url{display:flex;gap:6px;margin-top:6px}.url input{flex:1;min-height:40px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}.url button{min-height:40px;padding:0 14px;border-radius:10px;background:var(--sur);font-weight:600}
+.chosen{display:flex;align-items:center;gap:10px;background:var(--sur);border:2px solid var(--red);border-radius:14px;padding:6px 8px;margin:0 0 10px}
+.chosen .pic{width:48px;height:48px;border-radius:10px;flex:none}
+.cn{flex:1;text-align:left;line-height:1.2}.cn small{display:block;font-size:12px;color:var(--mut)}.cn b{font-size:15px}
+.rmv{min-height:40px;padding:0 14px;border-radius:10px;background:var(--bg);border:1.5px solid var(--line);color:var(--redt);font-weight:600;font-size:14px}
+.shop{display:block;text-align:left;padding:10px}
+.sl{font-size:13px;font-weight:600;margin:2px 0 6px}
+.dchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px;scrollbar-width:none}
+.dchips button{flex:none;width:46px;padding:5px 0;border-radius:10px;background:var(--bg);border:1.5px solid var(--line);line-height:1.15}
+.dchips small{display:block;font-size:11px;color:var(--mut)}.dchips b{font-size:16px}
+.dchips .on{background:var(--red);border-color:var(--red);color:#fff}.dchips .on small{color:#fff}
+.seg{display:flex;gap:4px;margin-bottom:8px}
+.seg button{flex:1;min-height:36px;border-radius:10px;background:var(--bg);border:1.5px solid var(--line);font-size:14px}
+.seg .on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sum{font-size:13px;color:var(--mut)}.shop .sum b{color:var(--ink);display:inline;font-size:13px}
 </style>
 </head>
 <body>
@@ -183,6 +197,7 @@ body{background:var(--bg)}
         <div class="nav" id="nav"><button data-w="-1" aria-label="Semaine précédente">‹</button><b id="mo"></b><button data-w="1" aria-label="Semaine suivante">›</button><button class="tb" data-w="t">Aujourd'hui</button></div>
         <div class="week" id="week"></div>
         <div class="hd"><h3 id="dt">Lundi</h3><span id="ds"></span></div>
+        <div id="chosen"></div>
         <div class="pp" id="pp"></div>
         <div class="chips" id="chips"></div>
         <div class="grid" id="grid"></div>
@@ -416,15 +431,15 @@ const JN=k=>JOURS[(dt(k).getDay()+6)%7];
 const DN=k=>dt(k).getDate();
 const DL=k=>`${JN(k)} ${DN(k)} ${dt(k).toLocaleDateString('fr-FR',{month:'short'})}`;
 const plan=Array(N).fill(null);
-let sel=TODAY,filt='tout',fiche='k-riz',flash=false,shop=TODAY;
+let span=7,sel=TODAY,filt='tout',fiche='k-riz',flash=false,shop=TODAY;
 const pers=Array(N).fill(1),BO={},CK={};const bo=()=>BO[iso(shop)]||(BO[iso(shop)]={});const ck=()=>CK[iso(shop)]||(CK[iso(shop)]={});let showDish=false;
 const fav=new Set(['k-pates','k-riz','k-noodles','k-wrap','k-burger','k-petitdej']);
 const KEY='popote.v2';
 function load(){try{const o=JSON.parse(localStorage.getItem(KEY));if(!o)return;
   for(let k=0;k<N;k++){const d=iso(k);if(o.plan&&o.plan[d]&&DM[o.plan[d]])plan[k]=o.plan[d];if(o.pers&&o.pers[d])pers[k]=o.pers[d]}
-  if(o.fav){fav.clear();o.fav.forEach(x=>fav.add(x))}Object.assign(BO,o.bo||{});Object.assign(CK,o.ck||{});showDish=!!o.showDish}catch(e){}}
+  if(o.fav){fav.clear();o.fav.forEach(x=>fav.add(x))}Object.assign(BO,o.bo||{});Object.assign(CK,o.ck||{});showDish=!!o.showDish;if(o.span)span=o.span;if(o.shop){for(let k=0;k<N;k++)if(iso(k)===o.shop&&k>=TODAY-1)shop=k}}catch(e){}}
 function save(){try{const P={},Q={};plan.forEach((p,k)=>{if(p)P[iso(k)]=p;if(pers[k]>1)Q[iso(k)]=pers[k]});
-  localStorage.setItem(KEY,JSON.stringify({plan:P,pers:Q,fav:[...fav],bo:BO,ck:CK,showDish}))}catch(e){}}
+  localStorage.setItem(KEY,JSON.stringify({plan:P,pers:Q,fav:[...fav],bo:BO,ck:CK,showDish,shop:iso(shop),span}))}catch(e){}}
 const fmt=(id,q)=>{const u=I[id][3];if(u==='pc'||u==='tr'){const n=Math.round(q*10)/10;return `${String(n).replace('.',',')} ${u==='pc'?'pièce':'tranche'}${n>1?'s':''}`}return `${Math.round(q)} ${u}`};
 const short=n=>n.length>24?n.slice(0,22).replace(/[ ,]+\S*$/,'')+'…':n;
 const heart=on=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="${on?'#e4472b':'none'}" stroke="${on?'#e4472b':'currentColor'}" stroke-width="2"><path d="M12 21s-7.5-4.6-9.5-9A5 5 0 0 1 12 6.5 5 5 0 0 1 21.5 12c-2 4.4-9.5 9-9.5 9z"/></svg>`;
@@ -452,7 +467,8 @@ function renderWeek(){
   const nrec=list.filter(x=>x.h.length).length;
   $('#dt').textContent=DL(sel);
   $('#pp').innerHTML=`<span>Personnes ce jour</span><div class="stp"><button data-p="-1" aria-label="Moins">−</button><b>${pers[sel]}</b><button data-p="1" aria-label="Plus">+</button></div>`;
-  $('#ds').textContent=p?'Choisi : '+short(DM[p][1]):nrec?`${nrec} plats conseillés`:'Choisissez un plat';
+  $('#ds').textContent=p?'':nrec?`${nrec} plats conseillés`:'Choisissez un plat';
+  $('#chosen').innerHTML=p?`<div class="chosen">${pic(DM[p])}<button class="cn" data-r="${p}"><small>Plat choisi</small><b>${DM[p][1]}</b></button><button class="rmv" data-unset>Retirer</button></div>`:'';
   $('#chips').innerHTML=[['tout','Tous'],['gaspi','Conseillés'],['fav','Favoris'],['rapide','≤ 15 min'],['eq','Équilibré']].map(([k,l])=>`<button class="${filt===k?'on':''}" data-f="${k}">${l}</button>`).join('');
   if(filt==='rapide')list=list.filter(x=>x.d[2]<=15);
   if(filt==='eq')list=list.filter(x=>x.d[4]);
@@ -464,9 +480,14 @@ function renderWeek(){
   flash=false;
 }
 function renderCourses(){
-  const need={},uses={};plan.forEach((p,k)=>{if(p&&k>=shop&&k<shop+7)for(const[id,q]of DM[p][6]){need[id]=(need[id]||0)+q*pers[k];(uses[id]=uses[id]||[]).push([k,p])}});
-  const ids=Object.keys(need);const n=plan.filter((p,k)=>p&&k>=shop&&k<shop+7).length;
-  const sh=`<div class="shop"><button data-sh="-1" aria-label="Jour précédent">‹</button><div><small>Courses faites le</small><b>${DL(shop)}</b><small>pour les repas jusqu'au ${JN(shop+6).toLowerCase()} ${DN(shop+6)}</small></div><button data-sh="1" aria-label="Jour suivant">›</button></div>`;
+  const need={},uses={};plan.forEach((p,k)=>{if(p&&k>=shop&&k<shop+span)for(const[id,q]of DM[p][6]){need[id]=(need[id]||0)+q*pers[k];(uses[id]=uses[id]||[]).push([k,p])}});
+  const ids=Object.keys(need);const n=plan.filter((p,k)=>p&&k>=shop&&k<shop+span).length;
+  const mon=k=>dt(k).toLocaleDateString('fr-FR',{month:'short'});
+  const sh=`<div class="shop"><div class="sl">1. Je fais mes courses le</div>
+  <div class="dchips">${Array.from({length:15},(_,i)=>TODAY-1+i).filter(k=>k>=0&&k<N).map(k=>`<button class="${k===shop?'on':''}" data-shk="${k}"><small>${k===TODAY?'Auj.':JN(k).slice(0,3)}</small><b>${DN(k)}</b></button>`).join('')}</div>
+  <div class="sl">2. Pour combien de jours de repas ?</div>
+  <div class="seg">${[3,5,7,10,14].map(v=>`<button class="${v===span?'on':''}" data-span="${v}">${v} j</button>`).join('')}</div>
+  <div class="sum">Liste pour les repas du <b>${JN(shop).toLowerCase()} ${DN(shop)} ${mon(shop)}</b> au <b>${JN(shop+span-1).toLowerCase()} ${DN(shop+span-1)} ${mon(shop+span-1)}</b> : ${n} repas.</div></div>`;
   $('#cs').textContent=`${n} repas`;
   if(!ids.length){$('#courses').innerHTML=sh+'<p class="small">Aucun repas prévu sur ces 7 jours.</p>';return}
   const groups={'Frais et viandes':['steak','poulet','saumon','jambon','oeuf','feta','mozza','emmental','parmesan','yaourt'],'Fruits et légumes':['salade','tomate','concombre','avocat','citron','oignon','poivron','courgette','champi','brocoli','carotte','chou','pdt'],'Petit-déjeuner':['cereales','lait','banane'],'Épicerie et pain':['noodles','mais','painburger','pates','riz','semoule','gnocchi','pain','tortilla','lentilles','hrouges','thon','coulis','coco'],'Surgelés':['hverts','epinards','poelee','frites'],'Frais (fromage)':['cheddar']};
@@ -548,11 +569,13 @@ const scrollTo_=k=>{const w=$('#week');w.scrollTo({left:k*(w.firstElementChild.o
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=$('#week'),c=w.firstElementChild.offsetWidth+5;const v=b.dataset.w;
   if(v==='t'){sel=TODAY-((dt(TODAY).getDay()+6)%7)>=0?TODAY:TODAY;all();scrollTo_(TODAY-((dt(TODAY).getDay()+6)%7))}else w.scrollBy({left:+v*7*c,behavior:'smooth'})});
 $('#week').addEventListener('scroll',()=>{clearTimeout(window._st);window._st=setTimeout(()=>{const w=$('#week'),s0=Math.round(w.scrollLeft/(w.firstElementChild.offsetWidth+5)),s1=Math.min(N-1,s0+6);$('#mo').textContent=`${DN(s0)} ${dt(s0).toLocaleDateString('fr-FR',{month:'short'})} – ${DN(s1)} ${dt(s1).toLocaleDateString('fr-FR',{month:'short'})}`},80)});
-document.addEventListener('click',e=>{const sb=e.target.closest('[data-sh]');if(sb){shop=Math.max(0,Math.min(N-7,shop+ +sb.dataset.sh));renderCourses();return}
+document.addEventListener('click',e=>{const sk=e.target.closest('[data-shk]');if(sk){shop=+sk.dataset.shk;renderCourses();save();return}
+  const sp=e.target.closest('[data-span]');if(sp){span=+sp.dataset.span;renderCourses();save();return}
   const pb=e.target.closest('[data-p]');if(pb){pers[sel]=Math.max(1,Math.min(8,pers[sel]+ +pb.dataset.p));all();return}
   const bb=e.target.closest('[data-b]');if(bb){const id=bb.dataset.b,inp=document.querySelector(`[data-bi="${id}"]`);bo()[id]=Math.max(0,+inp.value+ +bb.dataset.s);all();return}
   const h=e.target.closest('[data-h]');if(h){const id=h.dataset.h;fav.has(id)?fav.delete(id):fav.add(id);all();return}
   const rm=e.target.closest('[data-rm]');if(rm){delete MY[rm.dataset.rm];saveMy();all();return}
+  if(e.target.closest('[data-unset]')){plan[sel]=null;all();return}
   const tb=e.target.closest('[data-tab]');if(tb){show(+tb.dataset.tab);return}
   if(e.target.closest('[data-back]')){show(2);return}
   const c=e.target.closest('[data-ck]');if(c){const m=ck();m[c.dataset.ck]=!m[c.dataset.ck];renderCourses();save();return}
