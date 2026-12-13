@@ -37,7 +37,19 @@ figcaption b{color:var(--ink);display:block;font-size:17px}
 .tabs span{padding:10px 0 12px}.tabs .on{color:var(--redt);font-weight:600}
 .week{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 30px)/7);gap:5px;margin-bottom:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 0 4px;scrollbar-width:none}
 .week::-webkit-scrollbar{display:none}
-.week .sq{scroll-snap-align:start}
+.week .col{scroll-snap-align:start;display:flex;flex-direction:column;gap:5px;align-items:stretch}
+.fr{display:flex;gap:5px;align-items:stretch}.fr .week{flex:1;min-width:0}
+.lab{display:flex;flex-direction:column;gap:5px;padding:6px 0 4px;width:34px;flex:none}.lab span{font-size:11px;font-weight:700;color:var(--mut);display:flex;align-items:center;justify-content:flex-end;writing-mode:horizontal-tb}
+.lab .h,.col .d{height:34px}.col .d{font-size:11px;color:var(--mut);line-height:1.1;text-align:center;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;justify-content:center}.col .d b{display:block;font-size:15px;color:var(--ink)}
+.col.tod .d,.col.tod .d b{color:var(--redt);font-weight:700}.col.past .cell,.col.past .d{opacity:.5}.col.m1 .d{box-shadow:inset 2px 0 0 var(--line)}
+.cell{aspect-ratio:1}.lab .c{flex:1}.cell{border-radius:12px;background:var(--sur);border:2px solid transparent;position:relative;display:grid;place-items:center;cursor:pointer;padding:2px}
+.cell .pic{width:100%;aspect-ratio:1;border-radius:9px}.cell .add{color:var(--mut);font-size:18px}
+.cell.on{border-color:var(--red);box-shadow:0 0 0 3px #e4472b33}
+.cell .x{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px;line-height:22px;text-align:center;z-index:2}
+.cell .leaf{position:absolute;top:-5px;right:-4px;min-width:16px;height:16px;border-radius:8px;background:var(--grn);color:#fff;font-size:10px;line-height:16px;text-align:center;border:2px solid var(--bg);box-sizing:content-box}
+.dish .rcp{position:absolute;right:6px;bottom:6px;background:var(--bg);border:1.5px solid var(--line);border-radius:999px;font-size:12px;font-weight:600;padding:3px 9px;color:var(--ink)}
+.dish{cursor:pointer}.dish .m{padding-right:70px}
+.slotl{background:var(--sur);border-radius:12px;padding:8px 10px;margin:0 0 10px;font-size:14px;display:flex;align-items:center;gap:8px}.slotl b{color:var(--redt)}
 .sq.past{opacity:.5}.sq.tod .d{color:var(--redt);font-weight:700}.sq.tod .d b{color:var(--redt)}
 .nav{display:flex;align-items:center;gap:4px;margin:0 0 2px}
 .nav button{width:36px;height:36px;border-radius:10px;font-size:20px}
@@ -222,7 +234,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
       <div class="ph"><div class="t"><h2>Mes repas</h2><small id="wl">Faites glisser les jours</small></div></div>
       <div class="scr">
         <div class="nav" id="nav"><button data-w="-1" aria-label="Semaine précédente">‹</button><b id="mo"></b><button data-w="1" aria-label="Semaine suivante">›</button><button class="tb" data-w="t">Aujourd'hui</button></div>
-        <div class="week" id="week"></div>
+        <div class="fr"><div class="lab"><span class="h"></span><span class="c">Midi</span><span class="c">Soir</span></div><div class="week" id="week"></div></div>
         <div class="hd"><h3 id="dt">Lundi</h3><span id="ds"></span></div>
         <div id="chosen"></div>
         <div class="pp" id="pp"></div>
@@ -526,11 +538,12 @@ function leftovers(j,sl){
   return out;
 }
 function buyQ(id,need){return bo()[id]??Math.ceil(need/I[id][2]-1e-9)*I[id][2]}
-function gaspi(j,d){const L=leftovers(j);return d[6].filter(([id,q])=>L[id]&&L[id]>=.5*q*pers[j]&&I[id][4]<=7).map(([id,q])=>[id,Math.min(L[id],q*pers[j])]).sort((a,b)=>I[a[0]][4]-I[b[0]][4])}
+function gaspi(j,d,sl){const L=leftovers(j,sl);return d[6].filter(([id,q])=>L[id]&&L[id]>=.5*q*pers[j]&&I[id][4]<=7).map(([id,q])=>[id,Math.min(L[id],q*pers[j])]).sort((a,b)=>I[a[0]][4]-I[b[0]][4])}
 function renderWeek(){
   const wk=$('#week'),sl=wk.scrollLeft;
-  wk.innerHTML=plan.map((p,k)=>{const n=SA(slot)[k]||k<TODAY?0:D.filter(d=>gaspi(k,d).length).length;const lu=lun[k];
-    return `<button class="sq${k===sel?' sel':''}${k<TODAY?' past':''}${k===TODAY?' tod':''}${dt(k).getDate()===1||k===0?' m1':''}" data-k="${k}" aria-label="${DL(k)}"><span class="d">${k===TODAY?'Auj.':JN(k).slice(0,3)}<b>${DN(k)}</b></span>${p?pic(DM[p]):'<span class="add">+</span>'}${lu?`<span class="lu">${pic(DM[lu])}</span>`:''}${n?`<span class="leaf" title="${n} plats conseillés">${n}</span>`:''}</button>`}).join('');
+  const cell=(k,x)=>{const p=SA(x)[k];
+    return `<div class="cell${k===sel&&x===slot?' on':''}" role="button" data-k="${k}" data-s="${x}" aria-label="${SN[x]} ${DL(k)}">${p?pic(DM[p])+`<button class="x" data-x="${k}" data-xs="${x}" aria-label="Retirer">×</button>`:'<span class="add">+</span>'}</div>`};
+  wk.innerHTML=plan.map((p,k)=>`<div class="col${k<TODAY?' past':''}${k===TODAY?' tod':''}${dt(k).getDate()===1||k===0?' m1':''}"><span class="d" data-k="${k}">${k===TODAY?'Auj.':JN(k).slice(0,3)}<b>${DN(k)}</b></span>${cell(k,'L')}${cell(k,'D')}</div>`).join('');
   {const c=wk.firstElementChild.offsetWidth+5,v=Math.round(sl/c);wk.scrollLeft=(sel<v||sel>v+6)?Math.max(0,sel-1)*c:sl;}
   const sl2=wk.scrollLeft;
   const s0=Math.round(sl2/(wk.firstElementChild.offsetWidth+5)),s1=Math.min(N-1,s0+6);
@@ -538,17 +551,17 @@ function renderWeek(){
   const p=SA(slot)[sel];
   let list=D.map(d=>({d,h:gaspi(sel,d)}));
   const nrec=list.filter(x=>x.h.length).length;
-  $('#dt').textContent=DL(sel);
+  $('#dt').textContent=`${SN[slot]} · ${DL(sel)}`;
   $('#pp').innerHTML=`<span>Personnes ce jour</span><div class="stp"><button data-p="-1" aria-label="Moins">−</button><b>${pers[sel]}</b><button data-p="1" aria-label="Plus">+</button></div>`;
-  $('#ds').textContent=p?'':nrec?`${nrec} plats conseillés`:'Choisissez un plat';
-  $('#chosen').innerHTML=['L','D'].map(x=>{const q=SA(x)[sel];return `<div class="mrow${x===slot?' on':''}" data-slot="${x}"><span class="ml">${SN[x]}</span>${q?`${pic(DM[q])}<button class="cn" data-r="${q}"><b>${DM[q][1]}</b></button><button class="rmv" data-unset="${x}">Retirer</button>`:`<span class="cn em">${x===slot?'Choisissez un plat ci-dessous':'Touchez pour choisir'}</span>`}</div>`}).join('');
+  $('#ds').textContent=nrec?`${nrec} conseillés`:'';
+  $('#chosen').innerHTML=`<div class="slotl">${p?`${SA(slot)[sel]?'Choisi :':''} <b>${DM[p][1]}</b>`:'Touchez un plat pour remplir cet emplacement.'}</div>`;
   $('#chips').innerHTML=[['tout','Tous'],['gaspi','Conseillés'],['fav','Favoris'],['rapide','≤ 15 min'],['eq','Équilibré']].map(([k,l])=>`<button class="${filt===k?'on':''}" data-f="${k}">${l}</button>`).join('');
   if(filt==='rapide')list=list.filter(x=>x.d[2]<=15);
   if(filt==='eq')list=list.filter(x=>x.d[4]);
   if(filt==='gaspi')list=list.filter(x=>x.h.length);
   if(filt==='fav')list=list.filter(x=>fav.has(x.d[0]));
   const top=list.filter(x=>x.h.length).sort((a,b)=>b.h.length-a.h.length),rest=list.filter(x=>!x.h.length).sort((a,b)=>fav.has(b.d[0])-fav.has(a.d[0]));
-  const card=({d,h})=>`<button class="dish${SA(slot)[sel]===d[0]?' pick':h.length?' rec'+(flash?' flash':''):''}" data-d="${d[0]}">${pic(d,'w')}${h.length&&SA(slot)[sel]!==d[0]?'<span class="tag">Conseillé</span>':''}${SA(slot)[sel]===d[0]?'<span class="ok">Choisi</span>':''}${fav.has(d[0])?`<span class="fv">${heart(1)}</span>`:''}<span class="n">${d[1]}</span><span class="m">${d[2]} min · ~${d[3]} kcal${d[4]?' · <span style="color:var(--grn)">équilibré</span>':''}</span>${h.length?`<span class="rib">Finit vos restes : ${h.slice(0,2).map(([id,q])=>I[id][0].toLowerCase()+' ('+fmt(id,q)+')').join(', ')}</span>`:''}</button>`;
+  const card=({d,h})=>`<div role="button" tabindex="0" class="dish${SA(slot)[sel]===d[0]?' pick':h.length?' rec'+(flash?' flash':''):''}" data-d="${d[0]}">${pic(d,'w')}${h.length&&SA(slot)[sel]!==d[0]?'<span class="tag">Conseillé</span>':''}${SA(slot)[sel]===d[0]?'<span class="ok">Choisi</span>':''}${fav.has(d[0])?`<span class="fv">${heart(1)}</span>`:''}<span class="n">${d[1]}</span><span class="m">${d[2]} min · ~${d[3]} kcal${d[4]?' · <span style="color:var(--grn)">équilibré</span>':''}</span>${h.length?`<span class="rib">Finit vos restes : ${h.slice(0,2).map(([id,q])=>I[id][0].toLowerCase()+' ('+fmt(id,q)+')').join(', ')}</span>`:''}<button class="rcp" data-r="${d[0]}">Recette</button></div>`;
   $('#grid').innerHTML=(top.length?`<div class="sep g">Conseillés pour finir vos restes</div>${top.map(card).join('')}<div class="sep">Autres plats</div>`:'')+rest.map(card).join('');
   flash=false;
 }
@@ -684,11 +697,12 @@ async function credit(id){
 function resize(file){return new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,520/Math.max(im.width,im.height));
   c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.72))};im.onerror=ko;im.src=fr.result};fr.onerror=ko;fr.readAsDataURL(file)})}
 const all=()=>{renderWeek();renderCourses();renderRecettes();renderFiche();save()};
-let cur=0;const show=i=>{cur=i;document.querySelectorAll('.scrn').forEach((f,j)=>f.classList.toggle('on',j===i));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.tab===(i===3?2:i)))};
-const choose=(id,force)=>{const A=SA(slot);A[sel]=A[sel]===id&&!force?null:id;if(A[sel]){const nx=A.findIndex((p,k)=>!p&&k>sel);if(nx>0){sel=nx;}flash=true}all();$('#grid').closest('.scr').scrollTo({top:0,behavior:'smooth'})};
-$('#week').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){sel=+b.dataset.k;all()}});
+let cur=0,from=2;const SCR={};const show=i=>{const o=document.querySelectorAll('.scrn')[cur];if(o){const sc=o.querySelector('.scr');if(sc)SCR[cur]=sc.scrollTop}if(i===3&&cur!==3)from=cur;cur=i;document.querySelectorAll('.scrn').forEach((f,j)=>f.classList.toggle('on',j===i));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.tab===(i===3?from:i)));const n=document.querySelectorAll('.scrn')[i];if(i!==3&&n&&SCR[i]!=null)n.querySelector('.scr').scrollTop=SCR[i]};
+const choose=id=>{SA(slot)[sel]=id;flash=true;all();$('#grid').closest('.scr').scrollTo({top:0,behavior:'smooth'})};
+$('#week').addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(x){SA(x.dataset.xs)[+x.dataset.x]=null;sel=+x.dataset.x;slot=x.dataset.xs;all();return}const b=e.target.closest('[data-k]');if(b){sel=+b.dataset.k;if(b.dataset.s)slot=b.dataset.s;all()}});
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;renderWeek()}});
-$('#grid').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)choose(b.dataset.d)});
+$('#grid').addEventListener('click',e=>{if(e.target.closest('[data-r]'))return;const b=e.target.closest('[data-d]');if(b)choose(b.dataset.d)});
+$('#grid').addEventListener('keydown',e=>{const b=e.target.closest('[data-d]');if(b&&(e.key==='Enter'||e.key===' ')&&e.target===b){e.preventDefault();choose(b.dataset.d)}});
 const scrollTo_=k=>{const w=$('#week');w.scrollTo({left:k*(w.firstElementChild.offsetWidth+5),behavior:'smooth'})};
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=$('#week'),c=w.firstElementChild.offsetWidth+5;const v=b.dataset.w;
   if(v==='t'){sel=TODAY;all();scrollTo_(TODAY-1)}else w.scrollBy({left:+v*7*c,behavior:'smooth'})});
@@ -699,8 +713,6 @@ document.addEventListener('click',e=>{const sk=e.target.closest('[data-shk]');if
   const bb=e.target.closest('[data-b]');if(bb){const id=bb.dataset.b,inp=document.querySelector(`[data-bi="${id}"]`);bo()[id]=Math.max(0,+inp.value+ +bb.dataset.s);all();return}
   const h=e.target.closest('[data-h]');if(h){const id=h.dataset.h;fav.has(id)?fav.delete(id):fav.add(id);all();return}
   const rm=e.target.closest('[data-rm]');if(rm){delete MY[rm.dataset.rm];saveMy();all();return}
-  {const u=e.target.closest('[data-unset]');if(u){SA(u.dataset.unset)[sel]=null;slot=u.dataset.unset;all();return}}
-  {const r0=e.target.closest('[data-slot]');if(r0&&!e.target.closest('[data-r]')){slot=r0.dataset.slot;all();return}}
   if(e.target.closest('[data-close]')||e.target.id==='ov'){closeSheet();return}
   const ed=e.target.closest('[data-edit]');if(ed){editor(ed.dataset.edit||null);return}
   if(e.target.closest('[data-addrow]')){$('#irs').insertAdjacentHTML('beforeend',irow('tomate',''));return}
@@ -713,10 +725,10 @@ document.addEventListener('click',e=>{const sk=e.target.closest('[data-shk]');if
   if(e.target.closest('[data-importt]')){restore($('#impt').value);return}
   if(e.target.closest('[data-share]')){const t=shareText();if(navigator.share)navigator.share({title:'Liste de courses',text:t}).catch(()=>{});else navigator.clipboard.writeText(t).then(()=>toast('Liste copiée.'),()=>toast('Copie impossible.'));return}
   const tb=e.target.closest('[data-tab]');if(tb){show(+tb.dataset.tab);return}
-  if(e.target.closest('[data-back]')){show(2);return}
+  if(e.target.closest('[data-back]')){show(from===3?2:from);return}
   const c=e.target.closest('[data-ck]');if(c){const m=ck();m[c.dataset.ck]=!m[c.dataset.ck];renderCourses();save();return}
   const r=e.target.closest('[data-r]');if(r){fiche=r.dataset.r;all();show(3);$('#fiche').scrollTop=0;return}
-  const a=e.target.closest('[data-add]');if(a){choose(a.dataset.add,true);show(0)}});
+  const a=e.target.closest('[data-add]');if(a){choose(a.dataset.add);show(0)}});
 document.addEventListener('submit',e=>{const f=e.target.closest('[data-url]');if(!f)return;e.preventDefault();const v=f.querySelector('input').value.trim();if(/^https:\/\/\S+$/.test(v)){MY[f.dataset.url]=v;saveMy();all()}});
 document.addEventListener('change',async e=>{const fi=e.target.closest('[data-importf]');if(fi&&fi.files[0]){restore(await fi.files[0].text());return}
   const f=e.target.closest('[data-my]');if(f&&f.files[0]){try{MY[f.dataset.my]=await resize(f.files[0]);if(!saveMy())delete MY[f.dataset.my];}catch(_){}all();return}
