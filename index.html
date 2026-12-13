@@ -594,7 +594,7 @@ function resize(file){return new Promise((ok,ko)=>{const fr=new FileReader();fr.
   c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.72))};im.onerror=ko;im.src=fr.result};fr.onerror=ko;fr.readAsDataURL(file)})}
 const all=()=>{renderWeek();renderCourses();renderRecettes();renderFiche();save()};
 let cur=0;const show=i=>{cur=i;document.querySelectorAll('.scrn').forEach((f,j)=>f.classList.toggle('on',j===i));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.tab===(i===3?2:i)))};
-const choose=id=>{plan[sel]=plan[sel]===id?null:id;if(plan[sel]){const nx=plan.findIndex((p,k)=>!p&&k>sel);if(nx>0){sel=nx;}flash=true}all();$('#grid').closest('.scr').scrollTo({top:0,behavior:'smooth'})};
+const choose=(id,force)=>{plan[sel]=plan[sel]===id&&!force?null:id;if(plan[sel]){const nx=plan.findIndex((p,k)=>!p&&k>sel);if(nx>0){sel=nx;}flash=true}all();$('#grid').closest('.scr').scrollTo({top:0,behavior:'smooth'})};
 $('#week').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){sel=+b.dataset.k;all()}});
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;renderWeek()}});
 $('#grid').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)choose(b.dataset.d)});
@@ -613,10 +613,11 @@ document.addEventListener('click',e=>{const sk=e.target.closest('[data-shk]');if
   if(e.target.closest('[data-back]')){show(2);return}
   const c=e.target.closest('[data-ck]');if(c){const m=ck();m[c.dataset.ck]=!m[c.dataset.ck];renderCourses();save();return}
   const r=e.target.closest('[data-r]');if(r){fiche=r.dataset.r;all();show(3);$('#fiche').scrollTop=0;return}
-  const a=e.target.closest('[data-add]');if(a){choose(a.dataset.add);show(0)}});
+  const a=e.target.closest('[data-add]');if(a){choose(a.dataset.add,true);show(0)}});
 document.addEventListener('submit',e=>{const f=e.target.closest('[data-url]');if(!f)return;e.preventDefault();const v=f.querySelector('input').value.trim();if(/^https:\/\/\S+$/.test(v)){MY[f.dataset.url]=v;saveMy();all()}});
 document.addEventListener('change',async e=>{const f=e.target.closest('[data-my]');if(f&&f.files[0]){try{MY[f.dataset.my]=await resize(f.files[0]);if(!saveMy())delete MY[f.dataset.my];}catch(_){}all();return}
   if(e.target.id==='sd'){showDish=e.target.checked;renderCourses();return}const i=e.target.closest('[data-bi]');if(i){bo()[i.dataset.bi]=Math.max(0,+i.value||0);all()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){const n=new Date(),t=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');if(t!==iso(TODAY))location.reload()}});
 load();show(0);all();loadPhotos();$('#week').scrollLeft=7*($('#week').firstElementChild.offsetWidth+5);all();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.(ai|site)$|claudeusercontent/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
