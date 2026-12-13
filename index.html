@@ -171,6 +171,7 @@ body{background:var(--bg)}
 .phc{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12px;color:var(--mut);margin-top:6px}
 .phc a{color:inherit}
 .myp{font-size:13px;font-weight:600;color:var(--redt);cursor:pointer;min-height:32px;display:inline-flex;align-items:center}
+.url{display:flex;gap:6px;margin-top:6px}.url input{flex:1;min-height:40px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}.url button{min-height:40px;padding:0 14px;border-radius:10px;background:var(--sur);font-weight:600}
 </style>
 </head>
 <body>
@@ -493,7 +494,9 @@ function renderFiche(){
   const bar=(l,v,m)=>`<div class="bar"><span>${l}</span><i><em style="width:${Math.min(100,v/m*100)}%"></em></i><span>${Math.round(v)} g</span></div>`;
   $('#fiche').innerHTML=`<div class="hero">${pic(d)}<button class="hb big" data-h="${d[0]}" aria-label="Favori">${heart(fav.has(d[0]))}</button></div>
   <div class="phc">${MY[d[0]]?'Votre photo':IMG[d[0]]?`Photo d'illustration : <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(IMG[d[0]].file)}" target="_blank" rel="noopener">${(IMG[d[0]].who||'Wikimedia Commons').replace(/[<>&]/g,'')}${IMG[d[0]].lic?', '+IMG[d[0]].lic.replace(/[<>&]/g,''):''}</a>`:'Dessin'}
-  <label class="myp">${MY[d[0]]?'Changer ma photo':'Mettre ma photo'}<input type="file" accept="image/*" data-my="${d[0]}" hidden></label>${MY[d[0]]?`<button class="myp" data-rm="${d[0]}">Retirer</button>`:''}</div><h3>${d[1]}</h3>
+  <label class="myp">${MY[d[0]]?'Changer ma photo':'Mettre ma photo'}<input type="file" accept="image/*" data-my="${d[0]}" hidden></label>${MY[d[0]]?`<button class="myp" data-rm="${d[0]}">Retirer</button>`:''}
+  <a class="myp" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(d[1]+' recette')}" target="_blank" rel="noopener">Chercher sur Google Images</a></div>
+  <form class="url" data-url="${d[0]}"><input type="url" inputmode="url" placeholder="Coller le lien d'une image" aria-label="Lien d'une image"><button>OK</button></form><h3>${d[1]}</h3>
   <div class="meta"><span class="pill">${d[2]} min</span><span class="pill">~${d[3]} kcal</span>${d[4]?'<span class="pill g">Équilibré</span>':'<span class="pill">À compléter</span>'}<span class="pill">${pers[sel]} pers.</span></div>
   <div class="bars">${bar('Légumes',n.leg,200)}${bar('Protéines',n.pro,150)}${bar('Féculents',n.fec,100)}</div>
   ${d[8]?`<div class="tip" style="background:var(--sur);color:var(--mut)">À vérifier au placard : ${d[8]}</div>`:''}<div class="aisle">Ingrédients</div>${d[6].map(([id,q])=>`<div class="row">${icon(id)}<div class="tx"><b>${I[id][0]}</b><span>${I[id][1]}</span></div><div class="q"><b>${fmt(id,q*pers[sel])}</b></div></div>`).join('')}
@@ -551,6 +554,7 @@ document.addEventListener('click',e=>{const sb=e.target.closest('[data-sh]');if(
   const c=e.target.closest('[data-ck]');if(c){const m=ck();m[c.dataset.ck]=!m[c.dataset.ck];renderCourses();save();return}
   const r=e.target.closest('[data-r]');if(r){fiche=r.dataset.r;all();show(3);$('#fiche').scrollTop=0;return}
   const a=e.target.closest('[data-add]');if(a){choose(a.dataset.add);show(0)}});
+document.addEventListener('submit',e=>{const f=e.target.closest('[data-url]');if(!f)return;e.preventDefault();const v=f.querySelector('input').value.trim();if(/^https:\/\/\S+$/.test(v)){MY[f.dataset.url]=v;saveMy();all()}});
 document.addEventListener('change',async e=>{const f=e.target.closest('[data-my]');if(f&&f.files[0]){try{MY[f.dataset.my]=await resize(f.files[0]);if(!saveMy())delete MY[f.dataset.my];}catch(_){}all();return}
   if(e.target.id==='sd'){showDish=e.target.checked;renderCourses();return}const i=e.target.closest('[data-bi]');if(i){bo()[i.dataset.bi]=Math.max(0,+i.value||0);all()}});
 load();show(0);all();loadPhotos();$('#week').scrollLeft=7*($('#week').firstElementChild.offsetWidth+5);all();
