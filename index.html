@@ -161,6 +161,16 @@ body{background:var(--bg)}
 .ck{cursor:pointer}.ck.on{background:var(--grn);border-color:var(--grn);position:relative}.ck.on::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .cl.done .nm{text-decoration:line-through;opacity:.55}
 @media(min-width:721px){body{background:var(--page)}.phone{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
+.pic{position:relative;display:block;overflow:hidden}
+.pic>svg{display:block;width:100%;height:auto}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sq .pic{width:86%;aspect-ratio:1;border-radius:50%}
+.sc .pic,.rl .pic{border-radius:12px;flex:none}.sc .pic{width:104px;height:104px;margin-bottom:4px}.rl .pic{width:54px;height:54px}
+.l2 .pic{width:16px;height:16px;border-radius:50%;flex:none}
+.hero .pic{border-radius:18px}
+.phc{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12px;color:var(--mut);margin-top:6px}
+.phc a{color:inherit}
+.myp{font-size:13px;font-weight:600;color:var(--redt);cursor:pointer;min-height:32px;display:inline-flex;align-items:center}
 </style>
 </head>
 <body>
@@ -431,7 +441,7 @@ function gaspi(j,d){const L=leftovers(j);return d[6].filter(([id,q])=>L[id]&&L[i
 function renderWeek(){
   const wk=$('#week'),sl=wk.scrollLeft;
   wk.innerHTML=plan.map((p,k)=>{const n=p||k<TODAY?0:D.filter(d=>gaspi(k,d).length).length;
-    return `<button class="sq${k===sel?' sel':''}${k<TODAY?' past':''}${k===TODAY?' tod':''}${dt(k).getDate()===1||k===0?' m1':''}" data-k="${k}" aria-label="${DL(k)}"><span class="d">${k===TODAY?'Auj.':JN(k).slice(0,3)}<b>${DN(k)}</b></span>${p?plate(DM[p]):'<span class="add">+</span>'}${n?`<span class="leaf" title="${n} plats conseillés">${n}</span>`:''}</button>`}).join('');
+    return `<button class="sq${k===sel?' sel':''}${k<TODAY?' past':''}${k===TODAY?' tod':''}${dt(k).getDate()===1||k===0?' m1':''}" data-k="${k}" aria-label="${DL(k)}"><span class="d">${k===TODAY?'Auj.':JN(k).slice(0,3)}<b>${DN(k)}</b></span>${p?pic(DM[p]):'<span class="add">+</span>'}${n?`<span class="leaf" title="${n} plats conseillés">${n}</span>`:''}</button>`}).join('');
   {const c=wk.firstElementChild.offsetWidth+5,v=Math.round(sl/c);wk.scrollLeft=(sel<v||sel>v+6)?Math.max(0,sel-3)*c:sl;}
   const sl2=wk.scrollLeft;
   const s0=Math.round(sl2/(wk.firstElementChild.offsetWidth+5)),s1=Math.min(N-1,s0+6);
@@ -448,7 +458,7 @@ function renderWeek(){
   if(filt==='gaspi')list=list.filter(x=>x.h.length);
   if(filt==='fav')list=list.filter(x=>fav.has(x.d[0]));
   const top=list.filter(x=>x.h.length).sort((a,b)=>b.h.length-a.h.length),rest=list.filter(x=>!x.h.length).sort((a,b)=>fav.has(b.d[0])-fav.has(a.d[0]));
-  const card=({d,h})=>`<button class="dish${plan[sel]===d[0]?' pick':h.length?' rec'+(flash?' flash':''):''}" data-d="${d[0]}">${plate(d,'w')}${h.length&&plan[sel]!==d[0]?'<span class="tag">Conseillé</span>':''}${plan[sel]===d[0]?'<span class="ok">Choisi</span>':''}${fav.has(d[0])?`<span class="fv">${heart(1)}</span>`:''}<span class="n">${d[1]}</span><span class="m">${d[2]} min · ~${d[3]} kcal${d[4]?' · <span style="color:var(--grn)">équilibré</span>':''}</span>${h.length?`<span class="rib">Finit vos restes : ${h.slice(0,2).map(([id,q])=>I[id][0].toLowerCase()+' ('+fmt(id,q)+')').join(', ')}</span>`:''}</button>`;
+  const card=({d,h})=>`<button class="dish${plan[sel]===d[0]?' pick':h.length?' rec'+(flash?' flash':''):''}" data-d="${d[0]}">${pic(d,'w')}${h.length&&plan[sel]!==d[0]?'<span class="tag">Conseillé</span>':''}${plan[sel]===d[0]?'<span class="ok">Choisi</span>':''}${fav.has(d[0])?`<span class="fv">${heart(1)}</span>`:''}<span class="n">${d[1]}</span><span class="m">${d[2]} min · ~${d[3]} kcal${d[4]?' · <span style="color:var(--grn)">équilibré</span>':''}</span>${h.length?`<span class="rib">Finit vos restes : ${h.slice(0,2).map(([id,q])=>I[id][0].toLowerCase()+' ('+fmt(id,q)+')').join(', ')}</span>`:''}</button>`;
   $('#grid').innerHTML=(top.length?`<div class="sep g">Conseillés pour finir vos restes</div>${top.map(card).join('')}<div class="sep">Autres plats</div>`:'')+rest.map(card).join('');
   flash=false;
 }
@@ -467,27 +477,60 @@ function renderCourses(){
       return `<div class="cl${ck()[id]?' done':''}"><div class="l1"><span class="ck${ck()[id]?' on':''}" data-ck="${id}" role="checkbox" aria-checked="${!!ck()[id]}" tabindex="0" aria-label="Acheté : ${it[0]}"></span>${icon(id)}<span class="nm"><b>${it[0]}</b> <span>${packs>1?packs+' × ':''}${it[1].replace(/^Barquette |^Paquet |^Sachet |^Boîte |^Filet |^Bocal |^Brique |^Bouteille /,'')}</span></span>
       <span class="stp xs${bo()[id]!=null?' ed':''}"><button data-b="${id}" data-s="${-step}" aria-label="Moins">−</button><input data-bi="${id}" type="number" inputmode="decimal" value="${Math.round(got*10)/10}" aria-label="Quantité achetée de ${it[0]}"><i>${un}</i><button data-b="${id}" data-s="${step}" aria-label="Plus">+</button></span>
       <span class="st">${left>1e-6?`<span class="lf">+${fmt(id,left).replace(/ pièces?| tranches?/,'')}</span>`:left<-1e-6?`<span class="bad">−${fmt(id,-left).replace(/ pièces?| tranches?/,'')}</span>`:'<span class="okk">✓</span>'}</span></div>
-      ${showDish?`<div class="l2">${uses[id].map(([k,p])=>`<span>${plate(DM[p])}${JN(k).slice(0,3)}. ${DN(k)} · ${short(DM[p][1])}${pers[k]>1?' ×'+pers[k]:''}</span>`).join('')}</div>`:''}</div>`}).join('')}
+      ${showDish?`<div class="l2">${uses[id].map(([k,p])=>`<span>${pic(DM[p])}${JN(k).slice(0,3)}. ${DN(k)} · ${short(DM[p][1])}${pers[k]>1?' ×'+pers[k]:''}</span>`).join('')}</div>`:''}</div>`}).join('')}
   $('#courses').innerHTML=sh+`<div class="tg"><span>Quantité achetée, puis reste (+) ou manque (−)</span><label class="sw"><input type="checkbox" id="sd"${showDish?' checked':''}><i></i>Plats</label></div>`+(waste?`<div class="tip">${waste} produit${waste>1?'s':''} frais ne ser${waste>1?'ont':'a'} pas fini${waste>1?'s':''}. Les plats conseillés les utilisent.</div>`:'<div class="tip">Rien de frais ne reste à la fin de la semaine.</div>')+h;
 }
 function renderRecettes(){
   $('#nrec').textContent=D.length+' plats';
   const week=plan.map((p,k)=>p&&k>=TODAY?[k,p]:null).filter(Boolean).slice(0,10);
-  const item=d=>`<div class="rr${fiche===d[0]?' on':''}"><button class="rl" data-r="${d[0]}">${plate(d)}<span><b>${d[1]}</b><span>${d[2]} min · ~${d[3]} kcal</span></span></button><button class="hb" data-h="${d[0]}" aria-label="Favori">${heart(fav.has(d[0]))}</button></div>`;
-  $('#recettes').innerHTML=`<div class="aisle">Prochains repas</div>${week.length?`<div class="strip">${week.map(([k,p])=>`<button class="sc" data-r="${p}">${plate(DM[p])}<span>${JN(k).slice(0,3)}. ${DN(k)} · ${short(DM[p][1])}</span></button>`).join('')}</div>`:'<p class="small">Aucun plat choisi.</p>'}
+  const item=d=>`<div class="rr${fiche===d[0]?' on':''}"><button class="rl" data-r="${d[0]}">${pic(d)}<span><b>${d[1]}</b><span>${d[2]} min · ~${d[3]} kcal</span></span></button><button class="hb" data-h="${d[0]}" aria-label="Favori">${heart(fav.has(d[0]))}</button></div>`;
+  $('#recettes').innerHTML=`<div class="aisle">Prochains repas</div>${week.length?`<div class="strip">${week.map(([k,p])=>`<button class="sc" data-r="${p}">${pic(DM[p])}<span>${JN(k).slice(0,3)}. ${DN(k)} · ${short(DM[p][1])}</span></button>`).join('')}</div>`:'<p class="small">Aucun plat choisi.</p>'}
   <div class="aisle">Mes favoris (vos kits repas rapides)</div>${D.filter(d=>fav.has(d[0])).map(item).join('')||'<p class="small">Touchez le cœur d\'une recette.</p>'}
   <div class="aisle">Toutes les recettes</div>${D.filter(d=>!fav.has(d[0])).map(item).join('')}`;
 }
 function renderFiche(){
-  const d=DM[fiche];const n=d.nu;
+  const d=DM[fiche];const n=d.nu;credit(d[0]);
   const bar=(l,v,m)=>`<div class="bar"><span>${l}</span><i><em style="width:${Math.min(100,v/m*100)}%"></em></i><span>${Math.round(v)} g</span></div>`;
-  $('#fiche').innerHTML=`<div class="hero">${plate(d)}<button class="hb big" data-h="${d[0]}" aria-label="Favori">${heart(fav.has(d[0]))}</button></div><h3>${d[1]}</h3>
+  $('#fiche').innerHTML=`<div class="hero">${pic(d)}<button class="hb big" data-h="${d[0]}" aria-label="Favori">${heart(fav.has(d[0]))}</button></div>
+  <div class="phc">${MY[d[0]]?'Votre photo':IMG[d[0]]?`Photo d'illustration : <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(IMG[d[0]].file)}" target="_blank" rel="noopener">${(IMG[d[0]].who||'Wikimedia Commons').replace(/[<>&]/g,'')}${IMG[d[0]].lic?', '+IMG[d[0]].lic.replace(/[<>&]/g,''):''}</a>`:'Dessin'}
+  <label class="myp">${MY[d[0]]?'Changer ma photo':'Mettre ma photo'}<input type="file" accept="image/*" data-my="${d[0]}" hidden></label>${MY[d[0]]?`<button class="myp" data-rm="${d[0]}">Retirer</button>`:''}</div><h3>${d[1]}</h3>
   <div class="meta"><span class="pill">${d[2]} min</span><span class="pill">~${d[3]} kcal</span>${d[4]?'<span class="pill g">Équilibré</span>':'<span class="pill">À compléter</span>'}<span class="pill">${pers[sel]} pers.</span></div>
   <div class="bars">${bar('Légumes',n.leg,200)}${bar('Protéines',n.pro,150)}${bar('Féculents',n.fec,100)}</div>
   ${d[8]?`<div class="tip" style="background:var(--sur);color:var(--mut)">À vérifier au placard : ${d[8]}</div>`:''}<div class="aisle">Ingrédients</div>${d[6].map(([id,q])=>`<div class="row">${icon(id)}<div class="tx"><b>${I[id][0]}</b><span>${I[id][1]}</span></div><div class="q"><b>${fmt(id,q*pers[sel])}</b></div></div>`).join('')}
   <div class="pr">Quantités pour ${pers[sel]} personne${pers[sel]>1?'s':''} (${DL(sel).toLowerCase()})</div><button class="btn" data-add="${d[0]}">Ajouter au ${JN(sel).toLowerCase()} ${DN(sel)}</button><p class="small">Valeurs estimées par portion. Féculents comptés crus.</p>`;
 }
 const $=s=>document.querySelector(s);
+/* Photos : 1) la vôtre, 2) photo libre de Wikipédia (licences sur Wikimedia Commons), 3) dessin */
+const WP={'k-pates':'Pasta','k-riz':'Donburi','k-noodles':'Chow mein','k-wrap':'Wrap (food)','k-burger':'Hamburger','k-petitdej':'Breakfast cereal',
+tacos:'Fish taco',bolo:'Bolognese sauce',chili:'Chili con carne',croque:'Croque monsieur',pizza:'Pizza',gnocchi:'Gnocchi',wraps:'Wrap (food)',omelette:'Omelette',cantonais:'Yangzhou fried rice',carbo:'Carbonara',pesto:'Pesto',quesa:'Quesadilla',curry:'Chicken curry',saumonpdt:'Salmon as food',burritos:'Burrito',bowlpoulet:'Buddha bowl',bowlsaumon:'Poke (dish)',hotdog:'Hot dog',puree:'Bangers and mash',nouilles:'Lo mein',cesar:'Caesar salad',saladepates:'Pasta salad',tartines:'Bruschetta',fajitas:'Fajita',steakfrites:'Steak frites',pouletcreme:'Chicken Alfredo',gratin:'Baked ziti',poelee:'Pyttipanna',shakshuka:'Shakshouka',paella:'Paella'};
+let IMG={},MY={};
+try{IMG=JSON.parse(localStorage.getItem('popote.img'))||{}}catch(e){}
+try{MY=JSON.parse(localStorage.getItem('popote.my'))||{}}catch(e){}
+const saveImg=()=>{try{localStorage.setItem('popote.img',JSON.stringify(IMG))}catch(e){}};
+const saveMy=()=>{try{localStorage.setItem('popote.my',JSON.stringify(MY));return true}catch(e){return false}};
+function pic(d,mode){
+  const src=MY[d[0]]||(IMG[d[0]]&&IMG[d[0]].src);
+  return `<span class="pic${mode==='w'?' w':''}">${plate(d,mode)}${src?`<img src="${src.replace(/"/g,'&quot;')}" alt="" loading="lazy" onerror="this.remove()">`:''}</span>`;
+}
+async function loadPhotos(){
+  if(!/^https?:$/.test(location.protocol))return;
+  let n=0;
+  for(const d of D){const t=WP[d[0]];if(!t||IMG[d[0]])continue;
+    try{const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(t.replace(/ /g,'_')));if(!r.ok)continue;
+      const j=await r.json();const th=j.thumbnail&&j.thumbnail.source,or=j.originalimage&&j.originalimage.source;if(!th||!or)continue;
+      const file=decodeURIComponent(or.split('/').pop());
+      IMG[d[0]]={src:th.replace(/\/\d+px-/,'/640px-'),file,page:j.title};n++}catch(e){}}
+  if(n){saveImg();all()}
+}
+async function credit(id){
+  const m=IMG[id];if(!m||MY[id]||m.who)return;
+  try{const r=await fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=extmetadata&titles=File:'+encodeURIComponent(m.file));
+    const j=await r.json();const pg=Object.values(j.query.pages)[0];const x=pg.imageinfo&&pg.imageinfo[0].extmetadata;if(!x)return;
+    const strip=h=>{const t=document.createElement('div');t.innerHTML=h||'';return t.textContent.trim()};
+    m.who=strip(x.Artist&&x.Artist.value).slice(0,80)||'auteur inconnu';m.lic=strip(x.LicenseShortName&&x.LicenseShortName.value)||'';saveImg();if(fiche===id)renderFiche()}catch(e){}
+}
+function resize(file){return new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,520/Math.max(im.width,im.height));
+  c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.72))};im.onerror=ko;im.src=fr.result};fr.onerror=ko;fr.readAsDataURL(file)})}
 const all=()=>{renderWeek();renderCourses();renderRecettes();renderFiche();save()};
 let cur=0;const show=i=>{cur=i;document.querySelectorAll('.scrn').forEach((f,j)=>f.classList.toggle('on',j===i));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.tab===(i===3?2:i)))};
 const choose=id=>{plan[sel]=plan[sel]===id?null:id;if(plan[sel]){const nx=plan.findIndex((p,k)=>!p&&k>sel);if(nx>0){sel=nx;}flash=true}all();$('#grid').closest('.scr').scrollTo({top:0,behavior:'smooth'})};
@@ -502,13 +545,15 @@ document.addEventListener('click',e=>{const sb=e.target.closest('[data-sh]');if(
   const pb=e.target.closest('[data-p]');if(pb){pers[sel]=Math.max(1,Math.min(8,pers[sel]+ +pb.dataset.p));all();return}
   const bb=e.target.closest('[data-b]');if(bb){const id=bb.dataset.b,inp=document.querySelector(`[data-bi="${id}"]`);bo()[id]=Math.max(0,+inp.value+ +bb.dataset.s);all();return}
   const h=e.target.closest('[data-h]');if(h){const id=h.dataset.h;fav.has(id)?fav.delete(id):fav.add(id);all();return}
+  const rm=e.target.closest('[data-rm]');if(rm){delete MY[rm.dataset.rm];saveMy();all();return}
   const tb=e.target.closest('[data-tab]');if(tb){show(+tb.dataset.tab);return}
   if(e.target.closest('[data-back]')){show(2);return}
   const c=e.target.closest('[data-ck]');if(c){const m=ck();m[c.dataset.ck]=!m[c.dataset.ck];renderCourses();save();return}
   const r=e.target.closest('[data-r]');if(r){fiche=r.dataset.r;all();show(3);$('#fiche').scrollTop=0;return}
   const a=e.target.closest('[data-add]');if(a){choose(a.dataset.add);show(0)}});
-document.addEventListener('change',e=>{if(e.target.id==='sd'){showDish=e.target.checked;renderCourses();return}const i=e.target.closest('[data-bi]');if(i){bo()[i.dataset.bi]=Math.max(0,+i.value||0);all()}});
-load();show(0);all();$('#week').scrollLeft=7*($('#week').firstElementChild.offsetWidth+5);all();
+document.addEventListener('change',async e=>{const f=e.target.closest('[data-my]');if(f&&f.files[0]){try{MY[f.dataset.my]=await resize(f.files[0]);if(!saveMy())delete MY[f.dataset.my];}catch(_){}all();return}
+  if(e.target.id==='sd'){showDish=e.target.checked;renderCourses();return}const i=e.target.closest('[data-bi]');if(i){bo()[i.dataset.bi]=Math.max(0,+i.value||0);all()}});
+load();show(0);all();loadPhotos();$('#week').scrollLeft=7*($('#week').firstElementChild.offsetWidth+5);all();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.(ai|site)$|claudeusercontent/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
 </script>
