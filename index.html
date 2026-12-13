@@ -518,7 +518,7 @@ function renderWeek(){
   const wk=$('#week'),sl=wk.scrollLeft;
   wk.innerHTML=plan.map((p,k)=>{const n=p||k<TODAY?0:D.filter(d=>gaspi(k,d).length).length;
     return `<button class="sq${k===sel?' sel':''}${k<TODAY?' past':''}${k===TODAY?' tod':''}${dt(k).getDate()===1||k===0?' m1':''}" data-k="${k}" aria-label="${DL(k)}"><span class="d">${k===TODAY?'Auj.':JN(k).slice(0,3)}<b>${DN(k)}</b></span>${p?pic(DM[p]):'<span class="add">+</span>'}${n?`<span class="leaf" title="${n} plats conseillés">${n}</span>`:''}</button>`}).join('');
-  {const c=wk.firstElementChild.offsetWidth+5,v=Math.round(sl/c);wk.scrollLeft=(sel<v||sel>v+6)?Math.max(0,sel-3)*c:sl;}
+  {const c=wk.firstElementChild.offsetWidth+5,v=Math.round(sl/c);wk.scrollLeft=(sel<v||sel>v+6)?Math.max(0,sel-1)*c:sl;}
   const sl2=wk.scrollLeft;
   const s0=Math.round(sl2/(wk.firstElementChild.offsetWidth+5)),s1=Math.min(N-1,s0+6);
   $('#mo').textContent=`${DN(s0)} ${dt(s0).toLocaleDateString('fr-FR',{month:'short'})} – ${DN(s1)} ${dt(s1).toLocaleDateString('fr-FR',{month:'short'})}`;
@@ -643,6 +643,7 @@ const phFile=u=>{const p=u.split('/');return decodeURIComponent(/^\d+px-/.test(p
 let IMG={},MY={};
 try{IMG=JSON.parse(localStorage.getItem('popote.img'))||{}}catch(e){}
 try{MY=JSON.parse(localStorage.getItem('popote.my'))||{}}catch(e){}
+for(const id in IMG)if(IMG[id]&&/\/640px-/.test(IMG[id].src))delete IMG[id];
 for(const id in PH)if(!IMG[id]||IMG[id].src!==PH[id])IMG[id]={src:PH[id],file:phFile(PH[id])};
 const saveImg=()=>{try{localStorage.setItem('popote.img',JSON.stringify(IMG))}catch(e){}};
 const saveMy=()=>{try{localStorage.setItem('popote.my',JSON.stringify(MY));return true}catch(e){return false}};
@@ -657,7 +658,7 @@ async function loadPhotos(){
     try{const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(t.replace(/ /g,'_')));if(!r.ok)continue;
       const j=await r.json();const th=j.thumbnail&&j.thumbnail.source,or=j.originalimage&&j.originalimage.source;if(!th||!or)continue;
       const file=decodeURIComponent(or.split('/').pop());
-      IMG[d[0]]={src:th.replace(/\/\d+px-/,'/640px-'),file,page:j.title};n++}catch(e){}}
+      IMG[d[0]]={src:th.replace(/\/\d+px-/,'/960px-'),file,page:j.title};n++}catch(e){}}
   if(n){saveImg();all()}
 }
 async function credit(id){
@@ -677,7 +678,7 @@ $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if
 $('#grid').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)choose(b.dataset.d)});
 const scrollTo_=k=>{const w=$('#week');w.scrollTo({left:k*(w.firstElementChild.offsetWidth+5),behavior:'smooth'})};
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=$('#week'),c=w.firstElementChild.offsetWidth+5;const v=b.dataset.w;
-  if(v==='t'){sel=TODAY-((dt(TODAY).getDay()+6)%7)>=0?TODAY:TODAY;all();scrollTo_(TODAY-((dt(TODAY).getDay()+6)%7))}else w.scrollBy({left:+v*7*c,behavior:'smooth'})});
+  if(v==='t'){sel=TODAY;all();scrollTo_(TODAY-1)}else w.scrollBy({left:+v*7*c,behavior:'smooth'})});
 $('#week').addEventListener('scroll',()=>{clearTimeout(window._st);window._st=setTimeout(()=>{const w=$('#week'),s0=Math.round(w.scrollLeft/(w.firstElementChild.offsetWidth+5)),s1=Math.min(N-1,s0+6);$('#mo').textContent=`${DN(s0)} ${dt(s0).toLocaleDateString('fr-FR',{month:'short'})} – ${DN(s1)} ${dt(s1).toLocaleDateString('fr-FR',{month:'short'})}`},80)});
 document.addEventListener('click',e=>{const sk=e.target.closest('[data-shk]');if(sk){shop=+sk.dataset.shk;renderCourses();save();return}
   const sp=e.target.closest('[data-span]');if(sp){span=+sp.dataset.span;renderCourses();save();return}
@@ -707,7 +708,7 @@ document.addEventListener('change',async e=>{const fi=e.target.closest('[data-im
   const f=e.target.closest('[data-my]');if(f&&f.files[0]){try{MY[f.dataset.my]=await resize(f.files[0]);if(!saveMy())delete MY[f.dataset.my];}catch(_){}all();return}
   if(e.target.id==='sd'){showDish=e.target.checked;renderCourses();return}const i=e.target.closest('[data-bi]');if(i){bo()[i.dataset.bi]=Math.max(0,+i.value||0);all()}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){const n=new Date(),t=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');if(t!==iso(TODAY))location.reload()}});
-load();show(0);all();loadPhotos();$('#week').scrollLeft=7*($('#week').firstElementChild.offsetWidth+5);all();
+load();show(0);all();loadPhotos();$("#week").scrollLeft=(TODAY-1)*($("#week").firstElementChild.offsetWidth+5);all();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.(ai|site)$|claudeusercontent/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
 </script>
