@@ -202,6 +202,17 @@ label.btn{display:flex;align-items:center;justify-content:center;cursor:pointer}
 .ir select,.ir input{min-height:42px;border:1.5px solid var(--line);border-radius:10px;padding:0 8px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink);width:100%}
 .toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90%}
 .toast.on{opacity:1}
+.phone{position:fixed;top:0;bottom:0;left:0;right:0;width:100%;max-width:720px;margin:0 auto;height:auto}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+.scr{min-height:0;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.tabs{flex:none;background:var(--bg)}
+.mrow{display:flex;align-items:center;gap:8px;background:var(--sur);border:2px solid transparent;border-radius:14px;padding:6px 8px;margin:0 0 6px;cursor:pointer;min-height:56px}
+.mrow.on{border-color:var(--red)}
+.ml{width:68px;flex:none;font-size:12px;font-weight:700;color:var(--mut);text-transform:none}
+.mrow.on .ml{color:var(--redt)}
+.mrow .pic{width:40px;height:40px;border-radius:10px;flex:none}
+.cn.em{color:var(--mut);font-size:14px}
+.sq .lu{position:absolute;left:2px;bottom:2px;width:42%}.sq .lu .pic{width:100%;border:2px solid var(--bg)}
 </style>
 </head>
 <body>
@@ -490,58 +501,60 @@ const iso=k=>{const d=dt(k);return d.getFullYear()+'-'+String(d.getMonth()+1).pa
 const JN=k=>JOURS[(dt(k).getDay()+6)%7];
 const DN=k=>dt(k).getDate();
 const DL=k=>`${JN(k)} ${DN(k)} ${dt(k).toLocaleDateString('fr-FR',{month:'short'})}`;
-const plan=Array(N).fill(null);
+const plan=Array(N).fill(null),lun=Array(N).fill(null);let slot='D';
+const SA=x=>x==='L'?lun:plan;const SN={L:'Déjeuner',D:'Dîner'};
+const each=f=>{lun.forEach((p,k)=>f(p,k,'L'));plan.forEach((p,k)=>f(p,k,'D'))};
 let span=7,sel=TODAY,filt='tout',fiche='k-riz',flash=false,shop=TODAY;
 const pers=Array(N).fill(1),BO={},CK={};const bo=()=>BO[iso(shop)]||(BO[iso(shop)]={});const ck=()=>CK[iso(shop)]||(CK[iso(shop)]={});let showDish=false;
 const fav=new Set(['k-pates','k-riz','k-noodles','k-wrap','k-burger','k-petitdej']);
 const KEY='popote.v2';
 function load(){try{const o=JSON.parse(localStorage.getItem(KEY));if(!o)return;
-  for(let k=0;k<N;k++){const d=iso(k);if(o.plan&&o.plan[d]&&DM[o.plan[d]])plan[k]=o.plan[d];if(o.pers&&o.pers[d])pers[k]=o.pers[d]}
+  for(let k=0;k<N;k++){const d=iso(k);if(o.plan&&o.plan[d]&&DM[o.plan[d]])plan[k]=o.plan[d];if(o.lun&&o.lun[d]&&DM[o.lun[d]])lun[k]=o.lun[d];if(o.pers&&o.pers[d])pers[k]=o.pers[d]}
   if(o.fav){fav.clear();o.fav.forEach(x=>fav.add(x))}Object.assign(BO,o.bo||{});Object.assign(CK,o.ck||{});showDish=!!o.showDish;if(o.span)span=o.span;if(o.shop){for(let k=0;k<N;k++)if(iso(k)===o.shop&&k>=TODAY-1)shop=k}}catch(e){}}
-function save(){try{const P={},Q={};plan.forEach((p,k)=>{if(p)P[iso(k)]=p;if(pers[k]>1)Q[iso(k)]=pers[k]});
-  localStorage.setItem(KEY,JSON.stringify({plan:P,pers:Q,fav:[...fav],bo:BO,ck:CK,showDish,shop:iso(shop),span}))}catch(e){}}
+function save(){try{const P={},Q={},L={};plan.forEach((p,k)=>{if(p)P[iso(k)]=p;if(pers[k]>1)Q[iso(k)]=pers[k]});lun.forEach((p,k)=>{if(p)L[iso(k)]=p});
+  localStorage.setItem(KEY,JSON.stringify({plan:P,lun:L,pers:Q,fav:[...fav],bo:BO,ck:CK,showDish,shop:iso(shop),span}))}catch(e){}}
 const fmt=(id,q)=>{const u=I[id][3];if(u==='pc'||u==='tr'){const n=Math.round(q*10)/10;return `${String(n).replace('.',',')} ${u==='pc'?'pièce':'tranche'}${n>1?'s':''}`}return `${Math.round(q)} ${u}`};
 const short=n=>n.length>24?n.slice(0,22).replace(/[ ,]+\S*$/,'')+'…':n;
 const heart=on=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="${on?'#e4472b':'none'}" stroke="${on?'#e4472b':'currentColor'}" stroke-width="2"><path d="M12 21s-7.5-4.6-9.5-9A5 5 0 0 1 12 6.5 5 5 0 0 1 21.5 12c-2 4.4-9.5 9-9.5 9z"/></svg>`;
 /* Restes disponibles le jour j : quantités achetées non utilisées par les jours d'avant, encore fraîches */
-function leftovers(j){
-  const used={},first={};
-  plan.forEach((p,k)=>{if(!p||k===j)return;for(const[id,q]of DM[p][6]){used[id]=(used[id]||0)+q*pers[k];if(first[id]===undefined)first[id]=k}});
+function leftovers(j,sl){
+  sl=sl||slot;const used={},first={},tj=j+(sl==='D'?.5:0);
+  each((p,k,s)=>{if(!p||(k===j&&s===sl))return;const t=k+(s==='D'?.5:0);for(const[id,q]of DM[p][6]){used[id]=(used[id]||0)+q*pers[k];if(first[id]===undefined||t<first[id])first[id]=t}});
   const out={};
   for(const id in used){const it=I[id];if(it[4]>14)continue;const left=buyQ(id,used[id])-used[id];
-    if(left>1e-6&&j>first[id]&&j-first[id]<=it[4])out[id]=left}
+    if(left>1e-6&&tj>first[id]&&tj-first[id]<=it[4])out[id]=left}
   return out;
 }
 function buyQ(id,need){return bo()[id]??Math.ceil(need/I[id][2]-1e-9)*I[id][2]}
 function gaspi(j,d){const L=leftovers(j);return d[6].filter(([id,q])=>L[id]&&L[id]>=.5*q*pers[j]&&I[id][4]<=7).map(([id,q])=>[id,Math.min(L[id],q*pers[j])]).sort((a,b)=>I[a[0]][4]-I[b[0]][4])}
 function renderWeek(){
   const wk=$('#week'),sl=wk.scrollLeft;
-  wk.innerHTML=plan.map((p,k)=>{const n=p||k<TODAY?0:D.filter(d=>gaspi(k,d).length).length;
-    return `<button class="sq${k===sel?' sel':''}${k<TODAY?' past':''}${k===TODAY?' tod':''}${dt(k).getDate()===1||k===0?' m1':''}" data-k="${k}" aria-label="${DL(k)}"><span class="d">${k===TODAY?'Auj.':JN(k).slice(0,3)}<b>${DN(k)}</b></span>${p?pic(DM[p]):'<span class="add">+</span>'}${n?`<span class="leaf" title="${n} plats conseillés">${n}</span>`:''}</button>`}).join('');
+  wk.innerHTML=plan.map((p,k)=>{const n=SA(slot)[k]||k<TODAY?0:D.filter(d=>gaspi(k,d).length).length;const lu=lun[k];
+    return `<button class="sq${k===sel?' sel':''}${k<TODAY?' past':''}${k===TODAY?' tod':''}${dt(k).getDate()===1||k===0?' m1':''}" data-k="${k}" aria-label="${DL(k)}"><span class="d">${k===TODAY?'Auj.':JN(k).slice(0,3)}<b>${DN(k)}</b></span>${p?pic(DM[p]):'<span class="add">+</span>'}${lu?`<span class="lu">${pic(DM[lu])}</span>`:''}${n?`<span class="leaf" title="${n} plats conseillés">${n}</span>`:''}</button>`}).join('');
   {const c=wk.firstElementChild.offsetWidth+5,v=Math.round(sl/c);wk.scrollLeft=(sel<v||sel>v+6)?Math.max(0,sel-1)*c:sl;}
   const sl2=wk.scrollLeft;
   const s0=Math.round(sl2/(wk.firstElementChild.offsetWidth+5)),s1=Math.min(N-1,s0+6);
   $('#mo').textContent=`${DN(s0)} ${dt(s0).toLocaleDateString('fr-FR',{month:'short'})} – ${DN(s1)} ${dt(s1).toLocaleDateString('fr-FR',{month:'short'})}`;
-  const p=plan[sel];
+  const p=SA(slot)[sel];
   let list=D.map(d=>({d,h:gaspi(sel,d)}));
   const nrec=list.filter(x=>x.h.length).length;
   $('#dt').textContent=DL(sel);
   $('#pp').innerHTML=`<span>Personnes ce jour</span><div class="stp"><button data-p="-1" aria-label="Moins">−</button><b>${pers[sel]}</b><button data-p="1" aria-label="Plus">+</button></div>`;
   $('#ds').textContent=p?'':nrec?`${nrec} plats conseillés`:'Choisissez un plat';
-  $('#chosen').innerHTML=p?`<div class="chosen">${pic(DM[p])}<button class="cn" data-r="${p}"><small>Plat choisi</small><b>${DM[p][1]}</b></button><button class="rmv" data-unset>Retirer</button></div>`:'';
+  $('#chosen').innerHTML=['L','D'].map(x=>{const q=SA(x)[sel];return `<div class="mrow${x===slot?' on':''}" data-slot="${x}"><span class="ml">${SN[x]}</span>${q?`${pic(DM[q])}<button class="cn" data-r="${q}"><b>${DM[q][1]}</b></button><button class="rmv" data-unset="${x}">Retirer</button>`:`<span class="cn em">${x===slot?'Choisissez un plat ci-dessous':'Touchez pour choisir'}</span>`}</div>`}).join('');
   $('#chips').innerHTML=[['tout','Tous'],['gaspi','Conseillés'],['fav','Favoris'],['rapide','≤ 15 min'],['eq','Équilibré']].map(([k,l])=>`<button class="${filt===k?'on':''}" data-f="${k}">${l}</button>`).join('');
   if(filt==='rapide')list=list.filter(x=>x.d[2]<=15);
   if(filt==='eq')list=list.filter(x=>x.d[4]);
   if(filt==='gaspi')list=list.filter(x=>x.h.length);
   if(filt==='fav')list=list.filter(x=>fav.has(x.d[0]));
   const top=list.filter(x=>x.h.length).sort((a,b)=>b.h.length-a.h.length),rest=list.filter(x=>!x.h.length).sort((a,b)=>fav.has(b.d[0])-fav.has(a.d[0]));
-  const card=({d,h})=>`<button class="dish${plan[sel]===d[0]?' pick':h.length?' rec'+(flash?' flash':''):''}" data-d="${d[0]}">${pic(d,'w')}${h.length&&plan[sel]!==d[0]?'<span class="tag">Conseillé</span>':''}${plan[sel]===d[0]?'<span class="ok">Choisi</span>':''}${fav.has(d[0])?`<span class="fv">${heart(1)}</span>`:''}<span class="n">${d[1]}</span><span class="m">${d[2]} min · ~${d[3]} kcal${d[4]?' · <span style="color:var(--grn)">équilibré</span>':''}</span>${h.length?`<span class="rib">Finit vos restes : ${h.slice(0,2).map(([id,q])=>I[id][0].toLowerCase()+' ('+fmt(id,q)+')').join(', ')}</span>`:''}</button>`;
+  const card=({d,h})=>`<button class="dish${SA(slot)[sel]===d[0]?' pick':h.length?' rec'+(flash?' flash':''):''}" data-d="${d[0]}">${pic(d,'w')}${h.length&&SA(slot)[sel]!==d[0]?'<span class="tag">Conseillé</span>':''}${SA(slot)[sel]===d[0]?'<span class="ok">Choisi</span>':''}${fav.has(d[0])?`<span class="fv">${heart(1)}</span>`:''}<span class="n">${d[1]}</span><span class="m">${d[2]} min · ~${d[3]} kcal${d[4]?' · <span style="color:var(--grn)">équilibré</span>':''}</span>${h.length?`<span class="rib">Finit vos restes : ${h.slice(0,2).map(([id,q])=>I[id][0].toLowerCase()+' ('+fmt(id,q)+')').join(', ')}</span>`:''}</button>`;
   $('#grid').innerHTML=(top.length?`<div class="sep g">Conseillés pour finir vos restes</div>${top.map(card).join('')}<div class="sep">Autres plats</div>`:'')+rest.map(card).join('');
   flash=false;
 }
 function renderCourses(){
-  const need={},uses={};plan.forEach((p,k)=>{if(p&&k>=shop&&k<shop+span)for(const[id,q]of DM[p][6]){need[id]=(need[id]||0)+q*pers[k];(uses[id]=uses[id]||[]).push([k,p])}});
-  const ids=Object.keys(need);const n=plan.filter((p,k)=>p&&k>=shop&&k<shop+span).length;
+  const need={},uses={};each((p,k,sl)=>{if(p&&k>=shop&&k<shop+span)for(const[id,q]of DM[p][6]){need[id]=(need[id]||0)+q*pers[k];(uses[id]=uses[id]||[]).push([k,p,sl])}});
+  const ids=Object.keys(need);let n=0;each((p,k)=>{if(p&&k>=shop&&k<shop+span)n++});
   const mon=k=>dt(k).toLocaleDateString('fr-FR',{month:'short'});
   const sh=`<div class="shop"><div class="sl">1. Je fais mes courses le</div>
   <div class="dchips">${Array.from({length:15},(_,i)=>TODAY-1+i).filter(k=>k>=0&&k<N).map(k=>`<button class="${k===shop?'on':''}" data-shk="${k}"><small>${k===TODAY?'Auj.':JN(k).slice(0,3)}</small><b>${DN(k)}</b></button>`).join('')}</div>
@@ -560,14 +573,14 @@ function renderCourses(){
       return `<div class="cl${ck()[id]?' done':''}"><div class="l1"><span class="ck${ck()[id]?' on':''}" data-ck="${id}" role="checkbox" aria-checked="${!!ck()[id]}" tabindex="0" aria-label="Acheté : ${it[0]}"></span>${icon(id)}<span class="nm"><b>${it[0]}</b> <span>${packs>1?packs+' × ':''}${it[1].replace(/^Barquette |^Paquet |^Sachet |^Boîte |^Filet |^Bocal |^Brique |^Bouteille /,'')}</span></span>
       <span class="stp xs${bo()[id]!=null?' ed':''}"><button data-b="${id}" data-s="${-step}" aria-label="Moins">−</button><input data-bi="${id}" type="number" inputmode="decimal" value="${Math.round(got*10)/10}" aria-label="Quantité achetée de ${it[0]}"><i>${un}</i><button data-b="${id}" data-s="${step}" aria-label="Plus">+</button></span>
       <span class="st">${left>1e-6?`<span class="lf">+${fmt(id,left).replace(/ pièces?| tranches?/,'')}</span>`:left<-1e-6?`<span class="bad">−${fmt(id,-left).replace(/ pièces?| tranches?/,'')}</span>`:'<span class="okk">✓</span>'}</span></div>
-      ${showDish?`<div class="l2">${uses[id].map(([k,p])=>`<span>${pic(DM[p])}${JN(k).slice(0,3)}. ${DN(k)} · ${short(DM[p][1])}${pers[k]>1?' ×'+pers[k]:''}</span>`).join('')}</div>`:''}</div>`}).join('')}
+      ${showDish?`<div class="l2">${uses[id].map(([k,p,sl])=>`<span>${pic(DM[p])}${JN(k).slice(0,3)}. ${DN(k)} ${sl==='L'?'midi':'soir'} · ${short(DM[p][1])}${pers[k]>1?' ×'+pers[k]:''}</span>`).join('')}</div>`:''}</div>`}).join('')}
   $('#courses').innerHTML=sh+`<button class="btn ghost sm share" data-share>Partager la liste</button><div class="tg"><span>Quantité achetée, puis reste (+) ou manque (−)</span><label class="sw"><input type="checkbox" id="sd"${showDish?' checked':''}><i></i>Plats</label></div>`+(waste?`<div class="tip">${waste} produit${waste>1?'s':''} frais ne ser${waste>1?'ont':'a'} pas fini${waste>1?'s':''}. Les plats conseillés les utilisent.</div>`:'<div class="tip">Rien de frais ne reste à la fin de la semaine.</div>')+h;
 }
 function renderRecettes(){
   $('#nrec').textContent=D.length+' plats';
-  const week=plan.map((p,k)=>p&&k>=TODAY?[k,p]:null).filter(Boolean).slice(0,10);
+  const week=[];for(let k=TODAY;k<N&&week.length<10;k++){if(lun[k])week.push([k,lun[k],'L']);if(plan[k]&&week.length<10)week.push([k,plan[k],'D'])}
   const item=d=>`<div class="rr${fiche===d[0]?' on':''}"><button class="rl" data-r="${d[0]}">${pic(d)}<span><b>${d[1]}</b><span>${d[2]} min · ~${d[3]} kcal</span></span></button><button class="hb" data-h="${d[0]}" aria-label="Favori">${heart(fav.has(d[0]))}</button></div>`;
-  $('#recettes').innerHTML=`<div class="ra"><button class="btn" data-edit="">+ Nouvelle recette</button><button class="btn ghost" data-backup>Sauvegarde</button></div><div class="aisle">Prochains repas</div>${week.length?`<div class="strip">${week.map(([k,p])=>`<button class="sc" data-r="${p}">${pic(DM[p])}<span>${JN(k).slice(0,3)}. ${DN(k)} · ${short(DM[p][1])}</span></button>`).join('')}</div>`:'<p class="small">Aucun plat choisi.</p>'}
+  $('#recettes').innerHTML=`<div class="ra"><button class="btn" data-edit="">+ Nouvelle recette</button><button class="btn ghost" data-backup>Sauvegarde</button></div><div class="aisle">Prochains repas</div>${week.length?`<div class="strip">${week.map(([k,p,sl])=>`<button class="sc" data-r="${p}">${pic(DM[p])}<span>${JN(k).slice(0,3)}. ${DN(k)} ${sl==='L'?'midi':'soir'} · ${short(DM[p][1])}</span></button>`).join('')}</div>`:'<p class="small">Aucun plat choisi.</p>'}
   <div class="aisle">Mes favoris (vos kits repas rapides)</div>${D.filter(d=>fav.has(d[0])).map(item).join('')||'<p class="small">Touchez le cœur d\'une recette.</p>'}
   <div class="aisle">Toutes les recettes</div>${D.filter(d=>!fav.has(d[0])).map(item).join('')}`;
 }
@@ -583,7 +596,7 @@ function renderFiche(){
   <div class="bars">${bar('Légumes',n.leg,200)}${bar('Protéines',n.pro,150)}${bar('Féculents',n.fec,100)}</div>
   ${d[8]?`<div class="tip" style="background:var(--sur);color:var(--mut)">À vérifier au placard : ${d[8]}</div>`:''}<div class="aisle">Ingrédients</div>${d[6].map(([id,q])=>`<div class="row">${icon(id)}<div class="tx"><b>${I[id][0]}</b><span>${I[id][1]}</span></div><div class="q"><b>${fmt(id,q*pers[sel])}</b></div></div>`).join('')}
   ${d[9]?`<div class="aisle">Notes et étapes</div><p class="notes">${d[9]}</p>`:''}
-  <div class="pr">Quantités pour ${pers[sel]} personne${pers[sel]>1?'s':''} (${DL(sel).toLowerCase()})</div><button class="btn" data-add="${d[0]}">Ajouter au ${JN(sel).toLowerCase()} ${DN(sel)}</button><button class="btn ghost" data-edit="${d[0]}">Modifier la recette</button><p class="small">Valeurs estimées par portion. Féculents comptés crus.</p>`;
+  <div class="pr">Quantités pour ${pers[sel]} personne${pers[sel]>1?'s':''} (${DL(sel).toLowerCase()})</div><button class="btn" data-add="${d[0]}">Ajouter au ${slot==='L'?'déjeuner':'dîner'} du ${JN(sel).toLowerCase()} ${DN(sel)}</button><button class="btn ghost" data-edit="${d[0]}">Modifier la recette</button><p class="small">Valeurs estimées par portion. Féculents comptés crus.</p>`;
 }
 const $=s=>document.querySelector(s);
 const clean=v=>String(v||'').replace(/[<>"`]/g,'').trim();
@@ -629,7 +642,7 @@ function restore(txt){try{const o=JSON.parse(txt);if(o.popote!==2||!o.app)throw 
   localStorage.setItem(KEY,JSON.stringify(o.app));localStorage.setItem('popote.my',JSON.stringify(o.my||{}));localStorage.setItem('popote.custom',JSON.stringify(o.custom||[]));
   toast('Sauvegarde importée.');setTimeout(()=>location.reload(),700)}catch(e){toast("Ce n'est pas une sauvegarde Popote valide.")}}
 function shareText(){
-  const need={};plan.forEach((p,k)=>{if(p&&k>=shop&&k<shop+span)for(const[id,q]of DM[p][6])need[id]=(need[id]||0)+q*pers[k]});
+  const need={};each((p,k)=>{if(p&&k>=shop&&k<shop+span)for(const[id,q]of DM[p][6])need[id]=(need[id]||0)+q*pers[k]});
   const lines=Object.keys(need).filter(id=>!ck()[id]).sort((a,b)=>I[a][0].localeCompare(I[b][0],'fr')).map(id=>{const it=I[id];const got=buyQ(id,need[id]);const n=Math.round(got/it[2]*10)/10;
     return `- ${it[0]} : ${n>=1&&Number.isInteger(n)?n+' × '+it[1]:fmt(id,got)}`});
   return `Courses du ${JN(shop).toLowerCase()} ${DN(shop)} (${span} jours de repas)\n`+lines.join('\n');
@@ -672,7 +685,7 @@ function resize(file){return new Promise((ok,ko)=>{const fr=new FileReader();fr.
   c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.72))};im.onerror=ko;im.src=fr.result};fr.onerror=ko;fr.readAsDataURL(file)})}
 const all=()=>{renderWeek();renderCourses();renderRecettes();renderFiche();save()};
 let cur=0;const show=i=>{cur=i;document.querySelectorAll('.scrn').forEach((f,j)=>f.classList.toggle('on',j===i));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.tab===(i===3?2:i)))};
-const choose=(id,force)=>{plan[sel]=plan[sel]===id&&!force?null:id;if(plan[sel]){const nx=plan.findIndex((p,k)=>!p&&k>sel);if(nx>0){sel=nx;}flash=true}all();$('#grid').closest('.scr').scrollTo({top:0,behavior:'smooth'})};
+const choose=(id,force)=>{const A=SA(slot);A[sel]=A[sel]===id&&!force?null:id;if(A[sel]){const nx=A.findIndex((p,k)=>!p&&k>sel);if(nx>0){sel=nx;}flash=true}all();$('#grid').closest('.scr').scrollTo({top:0,behavior:'smooth'})};
 $('#week').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){sel=+b.dataset.k;all()}});
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;renderWeek()}});
 $('#grid').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)choose(b.dataset.d)});
@@ -686,13 +699,14 @@ document.addEventListener('click',e=>{const sk=e.target.closest('[data-shk]');if
   const bb=e.target.closest('[data-b]');if(bb){const id=bb.dataset.b,inp=document.querySelector(`[data-bi="${id}"]`);bo()[id]=Math.max(0,+inp.value+ +bb.dataset.s);all();return}
   const h=e.target.closest('[data-h]');if(h){const id=h.dataset.h;fav.has(id)?fav.delete(id):fav.add(id);all();return}
   const rm=e.target.closest('[data-rm]');if(rm){delete MY[rm.dataset.rm];saveMy();all();return}
-  if(e.target.closest('[data-unset]')){plan[sel]=null;all();return}
+  {const u=e.target.closest('[data-unset]');if(u){SA(u.dataset.unset)[sel]=null;slot=u.dataset.unset;all();return}}
+  {const r0=e.target.closest('[data-slot]');if(r0&&!e.target.closest('[data-r]')){slot=r0.dataset.slot;all();return}}
   if(e.target.closest('[data-close]')||e.target.id==='ov'){closeSheet();return}
   const ed=e.target.closest('[data-edit]');if(ed){editor(ed.dataset.edit||null);return}
   if(e.target.closest('[data-addrow]')){$('#irs').insertAdjacentHTML('beforeend',irow('tomate',''));return}
   const dr=e.target.closest('[data-delrow]');if(dr){dr.parentNode.remove();return}
   const rs=e.target.closest('[data-restore]');if(rs){CUS=CUS.filter(c=>c.id!==rs.dataset.restore);saveCus();rebuild();closeSheet();all();toast('Recette d\'origine rétablie.');return}
-  const dl=e.target.closest('[data-delrec]');if(dl){if(dl.dataset.ok!=='1'){dl.dataset.ok='1';dl.textContent='Confirmer la suppression';return}const id=dl.dataset.delrec;CUS=CUS.filter(c=>c.id!==id);saveCus();plan.forEach((p,k)=>{if(p===id)plan[k]=null});fav.delete(id);rebuild();fiche=D[0][0];closeSheet();all();show(2);toast('Recette supprimée.');return}
+  const dl=e.target.closest('[data-delrec]');if(dl){if(dl.dataset.ok!=='1'){dl.dataset.ok='1';dl.textContent='Confirmer la suppression';return}const id=dl.dataset.delrec;CUS=CUS.filter(c=>c.id!==id);saveCus();each((p,k,sl)=>{if(p===id)SA(sl)[k]=null});fav.delete(id);rebuild();fiche=D[0][0];closeSheet();all();show(2);toast('Recette supprimée.');return}
   if(e.target.closest('[data-backup]')){backup();return}
   if(e.target.closest('[data-export]')){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dump()],{type:'application/json'}));a.download='popote-sauvegarde-'+iso(TODAY)+'.json';document.body.appendChild(a);a.click();a.remove();toast('Fichier exporté.');return}
   if(e.target.closest('[data-copyexp]')){navigator.clipboard.writeText(dump()).then(()=>toast('Données copiées.'),()=>{$('#impt').value=dump();toast('Copie refusée : le texte est dans la zone ci-dessous.')});return}
